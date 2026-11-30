@@ -90,6 +90,7 @@ const OWNER_TO_INDUSTRY = {
 const MARKETING_SOURCES = new Set([
   "Calendly",
   "Prospección Facebook",
+  "WhatsApp - Numaris",
   "Campaña de mailing",
   "Google Ads - Pauta",
   "Expo como expositor (agregar etiqueta de Expo)",
@@ -201,10 +202,11 @@ export default async function handler(req, res) {
     const dealFields = "Deal_Name,Stage,Amount,Valor_Anual_de_contrato,Account_Name,Campa_a,Cantidad_de_suscripciones,No_de_Veh_culos,Owner,Tipo_de_oportunidad,Closing_Date";
     const campDealFields = "Deal_Name,Stage,Amount,Valor_Anual_de_contrato,Account_Name,Campa_a,Campaign_Source,Cantidad_de_suscripciones,No_de_Veh_culos,Closing_Date,Owner,Tipo_de_oportunidad";
 
-    // Accounts with marketing source (Se_obtuvo_por) — all 12 classification values
+    // Accounts with marketing source (Se_obtuvo_por) — all 13 marketing channels
     const accCriteria = encodeURIComponent(
       "((Se_obtuvo_por:equals:Calendly)or" +
       "(Se_obtuvo_por:equals:Prospección Facebook)or" +
+      "(Se_obtuvo_por:equals:WhatsApp - Numaris)or" +
       "(Se_obtuvo_por:equals:Campaña de mailing)or" +
       "(Se_obtuvo_por:equals:Google Ads - Pauta)or" +
       "(Se_obtuvo_por:starts_with:Expo como)or" +
@@ -269,10 +271,12 @@ export default async function handler(req, res) {
       return !EXCLUDED_ACCOUNT_IDS.has(getAccId(d));
     });
 
-    // Marketing pipeline: deals by included sellers whose account has a marketing source
+    // Marketing pipeline: active deals whose account has one of the 4 marketing sources
+    // AND Tipo_de_oportunidad = "Cliente nuevo" (matches Zoho Analytics filter)
     const marketingDeals = activeDealsRaw.filter((d) => {
       if (EXCLUDED_ACCOUNT_IDS.has(getAccId(d))) return false;
       if (!INCLUDED_OWNER_NAMES.has(ownerName(d))) return false;
+      if (d.Tipo_de_oportunidad !== "Cliente nuevo") return false;
       return marketingAccIds.has(getAccId(d));
     });
 
