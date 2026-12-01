@@ -92,6 +92,15 @@ const MARKETING_SOURCES = new Set([
   "Prospección Facebook",
   "WhatsApp - Numaris",
   "Campaña de mailing",
+  "Google Ads - Pauta",
+  "Expo como expositor (agregar etiqueta de Expo)",
+  "Newsletter LinkedIn",
+  "Expo como visitante (agregar etiqueta de Expo)",
+  "Linkedin - Pauta",
+  "LinkedIn Sales Navigator",
+  "Formulario website",
+  "Meta - Pauta",
+  "mailing numaris",
 ]);
 
 // ─── HTTP HELPERS ─────────────────────────────────────────────────────────────
@@ -194,24 +203,20 @@ export default async function handler(req, res) {
     const campDealFields = "Deal_Name,Stage,Amount,Valor_Anual_de_contrato,Account_Name,Campa_a,Campaign_Source,Cantidad_de_suscripciones,No_de_Veh_culos,Closing_Date,Owner,Tipo_de_oportunidad";
 
     // Accounts with marketing source — OR criteria unreliable in search endpoint,
-    // so run 4 parallel single-value queries instead.
+    // so run 13 parallel single-value queries (one per channel).
     const accFields = "id,Se_obtuvo_por";
-    const mkSrc = ["Calendly", "Prospección Facebook", "WhatsApp - Numaris", "Campaña de mailing"];
+    const mkSrc = [...MARKETING_SOURCES];
     const mkCriterias = mkSrc.map((s) => encodeURIComponent(`(Se_obtuvo_por:equals:${s})`));
 
-    const [activeDealsRaw, campDealsRaw, campaignRecords,
-           accs0, accs1, accs2, accs3] = await Promise.all([
+    const [activeDealsRaw, campDealsRaw, campaignRecords, ...accsBySrc] = await Promise.all([
       fetchFiltered("Deals", dealFields, dealCriteria, token),
       fetchFiltered("Deals", campDealFields, campDealCriteria, token),
       zohoGetAll("Campaigns",
         "id,Campaign_Name,Type,Status,Start_Date,End_Date,Budgeted_Cost,Actual_Cost",
         token),
-      fetchFiltered("Accounts", accFields, mkCriterias[0], token),
-      fetchFiltered("Accounts", accFields, mkCriterias[1], token),
-      fetchFiltered("Accounts", accFields, mkCriterias[2], token),
-      fetchFiltered("Accounts", accFields, mkCriterias[3], token),
+      ...mkCriterias.map((c) => fetchFiltered("Accounts", accFields, c, token)),
     ]);
-    const marketingAccounts = [...accs0, ...accs1, ...accs2, ...accs3];
+    const marketingAccounts = accsBySrc.flat();
 
     // Build marketing account ID set + source lookup (Se_obtuvo_por → bySource)
     const marketingAccIds = new Set();
