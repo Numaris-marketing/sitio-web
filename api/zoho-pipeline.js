@@ -92,15 +92,6 @@ const MARKETING_SOURCES = new Set([
   "Prospección Facebook",
   "WhatsApp - Numaris",
   "Campaña de mailing",
-  "Google Ads - Pauta",
-  "Expo como expositor (agregar etiqueta de Expo)",
-  "Newsletter LinkedIn",
-  "Expo como visitante (agregar etiqueta de Expo)",
-  "Linkedin - Pauta",
-  "LinkedIn Sales Navigator",
-  "Formulario website",
-  "Meta - Pauta",
-  "mailing numaris",
 ]);
 
 // ─── HTTP HELPERS ─────────────────────────────────────────────────────────────
@@ -202,30 +193,25 @@ export default async function handler(req, res) {
     const dealFields = "Deal_Name,Stage,Amount,Valor_Anual_de_contrato,Account_Name,Campa_a,Cantidad_de_suscripciones,No_de_Veh_culos,Owner,Tipo_de_oportunidad,Closing_Date";
     const campDealFields = "Deal_Name,Stage,Amount,Valor_Anual_de_contrato,Account_Name,Campa_a,Campaign_Source,Cantidad_de_suscripciones,No_de_Veh_culos,Closing_Date,Owner,Tipo_de_oportunidad";
 
-    // Accounts with marketing source (Se_obtuvo_por) — all 13 marketing channels
-    const accCriteria = encodeURIComponent(
-      "((Se_obtuvo_por:equals:Calendly)or" +
-      "(Se_obtuvo_por:equals:Prospección Facebook)or" +
-      "(Se_obtuvo_por:equals:WhatsApp - Numaris)or" +
-      "(Se_obtuvo_por:equals:Campaña de mailing)or" +
-      "(Se_obtuvo_por:equals:Google Ads - Pauta)or" +
-      "(Se_obtuvo_por:starts_with:Expo como)or" +
-      "(Se_obtuvo_por:equals:Newsletter LinkedIn)or" +
-      "(Se_obtuvo_por:equals:Linkedin - Pauta)or" +
-      "(Se_obtuvo_por:equals:LinkedIn Sales Navigator)or" +
-      "(Se_obtuvo_por:equals:Formulario website)or" +
-      "(Se_obtuvo_por:equals:Meta - Pauta)or" +
-      "(Se_obtuvo_por:equals:mailing numaris))"
-    );
+    // Accounts with marketing source — OR criteria unreliable in search endpoint,
+    // so run 4 parallel single-value queries instead.
+    const accFields = "id,Se_obtuvo_por";
+    const mkSrc = ["Calendly", "Prospección Facebook", "WhatsApp - Numaris", "Campaña de mailing"];
+    const mkCriterias = mkSrc.map((s) => encodeURIComponent(`(Se_obtuvo_por:equals:${s})`));
 
-    const [activeDealsRaw, marketingAccounts, campDealsRaw, campaignRecords] = await Promise.all([
+    const [activeDealsRaw, campDealsRaw, campaignRecords,
+           accs0, accs1, accs2, accs3] = await Promise.all([
       fetchFiltered("Deals", dealFields, dealCriteria, token),
-      fetchFiltered("Accounts", "id,Se_obtuvo_por", accCriteria, token),
       fetchFiltered("Deals", campDealFields, campDealCriteria, token),
       zohoGetAll("Campaigns",
         "id,Campaign_Name,Type,Status,Start_Date,End_Date,Budgeted_Cost,Actual_Cost",
         token),
+      fetchFiltered("Accounts", accFields, mkCriterias[0], token),
+      fetchFiltered("Accounts", accFields, mkCriterias[1], token),
+      fetchFiltered("Accounts", accFields, mkCriterias[2], token),
+      fetchFiltered("Accounts", accFields, mkCriterias[3], token),
     ]);
+    const marketingAccounts = [...accs0, ...accs1, ...accs2, ...accs3];
 
     // Build marketing account ID set + source lookup (Se_obtuvo_por → bySource)
     const marketingAccIds = new Set();
@@ -271,11 +257,12 @@ export default async function handler(req, res) {
       return !EXCLUDED_ACCOUNT_IDS.has(getAccId(d));
     });
 
-    // Marketing pipeline: active deals whose account has one of the 4 marketing sources
-    // AND Tipo_de_oportunidad = "Cliente nuevo" (matches Zoho Analytics filter)
+    // Marketing pipeline: ALL active deals (any seller) where:
+    //   - account has a marketing source (Se_obtuvo_por)
+    //   - Tipo_de_oportunidad = "Cliente nuevo"
+    // Matches Zoho Analytics "Pipeline Nuevos Negocios - Marketing" (no owner filter)
     const marketingDeals = activeDealsRaw.filter((d) => {
       if (EXCLUDED_ACCOUNT_IDS.has(getAccId(d))) return false;
-      if (!INCLUDED_OWNER_NAMES.has(ownerName(d))) return false;
       if (d.Tipo_de_oportunidad !== "Cliente nuevo") return false;
       return marketingAccIds.has(getAccId(d));
     });
