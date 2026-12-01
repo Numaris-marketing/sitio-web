@@ -251,10 +251,11 @@ export default async function handler(req, res) {
       return OWNER_TO_INDUSTRY[ownerName(d)] || "Sin asignar";
     }
 
-    // Total pipeline: active deals by the 19 included sellers
+    // Total pipeline: ALL active "Cliente nuevo" deals, any seller
+    // (matches Zoho Analytics — no owner filter, Tipo = "Cliente nuevo" only)
     const activeDeals = activeDealsRaw.filter((d) => {
       if (EXCLUDED_ACCOUNT_IDS.has(getAccId(d))) return false;
-      return INCLUDED_OWNER_NAMES.has(ownerName(d));
+      return d.Tipo_de_oportunidad === "Cliente nuevo";
     });
 
     // Campaign tracking: all deals linked to a campaign, regardless of seller
@@ -262,13 +263,8 @@ export default async function handler(req, res) {
       return !EXCLUDED_ACCOUNT_IDS.has(getAccId(d));
     });
 
-    // Marketing pipeline: ALL active deals (any seller) where:
-    //   - account has a marketing source (Se_obtuvo_por)
-    //   - Tipo_de_oportunidad = "Cliente nuevo"
-    // Matches Zoho Analytics "Pipeline Nuevos Negocios - Marketing" (no owner filter)
-    const marketingDeals = activeDealsRaw.filter((d) => {
-      if (EXCLUDED_ACCOUNT_IDS.has(getAccId(d))) return false;
-      if (d.Tipo_de_oportunidad !== "Cliente nuevo") return false;
+    // Marketing pipeline: subset of total where the account has a marketing source
+    const marketingDeals = activeDeals.filter((d) => {
       return marketingAccIds.has(getAccId(d));
     });
 
