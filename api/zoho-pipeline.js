@@ -142,6 +142,23 @@ async function fetchFiltered(module, fields, criteria, token) {
   return results;
 }
 
+// COQL query with pagination — used for values that break the search criteria parser (e.g. parentheses)
+async function fetchCoql(selectQuery, token) {
+  const results = [];
+  let offset = 0;
+  while (true) {
+    const paginatedQuery = `${selectQuery} LIMIT 200 OFFSET ${offset}`;
+    const body = `select_query=${encodeURIComponent(paginatedQuery)}`;
+    const d = await zohoRequest(ZOHO_BASE, "/crm/v2/coql", "POST", body, token);
+    const batch = d.data || [];
+    results.push(...batch);
+    if (!d.info?.more_records || batch.length === 0) break;
+    offset += 200;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return results;
+}
+
 // Fetch all records from a module without search criteria (uses list endpoint)
 async function zohoGetAll(module, fields, token) {
   const results = [];
@@ -203,19 +220,39 @@ export default async function handler(req, res) {
     const campDealFields = "Deal_Name,Stage,Amount,Valor_Anual_de_contrato,Account_Name,Campa_a,Campaign_Source,Cantidad_de_suscripciones,No_de_Veh_culos,Closing_Date,Owner,Tipo_de_oportunidad";
 
     // Accounts with marketing source — OR criteria unreliable in search endpoint,
-    // so run 13 parallel single-value queries (one per channel).
+    // so run parallel single-value queries (one per channel).
+    // Channels with parentheses in their name break the search criteria parser → use COQL instead.
     const accFields = "id,Se_obtuvo_por";
     const mkSrc = [...MARKETING_SOURCES];
-    const mkCriterias = mkSrc.map((s) => encodeURIComponent(`(Se_obtuvo_por:equals:${s})`));
 
-    const [activeDealsRaw, campDealsRaw, campaignRecords, ...accsBySrc] = await Promise.all([
+    // Separate channels: safe (no parens) vs special (need COQL)
+    const safeChannels = mkSrc.filter((s) => !s.includes("("));
+    const expoChannels = mkSrc.filter((s) => s.includes("("));
+
+    const safeCriterias = safeChannels.map((s) => encodeURIComponent(`(Se_obtuvo_por:equals:${s})`));
+
+    // Build COQL for Expo channels using IN operator (parentheses are safe inside SQL single-quotes)
+    const expoValues = expoChannels.map((s) => `'${s.replace(/'/g, "\\'")}'`).join(", ");
+    const expoCoql = `SELECT id, Se_obtuvo_por FROM Accounts WHERE Se_obtuvo_por in (${expoValues})`;
+
+    const [activeDealsRaw, campDealsRaw, campaignRecords, expoAccounts, ...safeAccsBySrc] = await Promise.all([
       fetchFiltered("Deals", dealFields, dealCriteria, token),
       fetchFiltered("Deals", campDealFields, campDealCriteria, token),
       zohoGetAll("Campaigns",
         "id,Campaign_Name,Type,Status,Start_Date,End_Date,Budgeted_Cost,Actual_Cost",
         token),
-      ...mkCriterias.map((c) => fetchFiltered("Accounts", accFields, c, token)),
+      fetchCoql(expoCoql, token),
+      ...safeCriterias.map((c) => fetchFiltered("Accounts", accFields, c, token)),
     ]);
+
+    // Reconstruct accsBySrc in original mkSrc order (for per-channel debug counts)
+    const accsBySrc = mkSrc.map((ch) => {
+      if (ch.includes("(")) {
+        return expoAccounts.filter((a) => a.Se_obtuvo_por === ch);
+      }
+      return safeAccsBySrc[safeChannels.indexOf(ch)] || [];
+    });
+
     const marketingAccounts = accsBySrc.flat();
 
     // Build marketing account ID set + source lookup (Se_obtuvo_por → bySource)
