@@ -221,36 +221,39 @@ export default async function handler(req, res) {
 
     // Accounts with marketing source — OR criteria unreliable in search endpoint,
     // so run parallel single-value queries (one per channel).
-    // Channels with parentheses in their name break the search criteria parser → use COQL instead.
+    // Channels with parentheses in their name break the search criteria parser:
+    // use starts_with on the text before the first " (" so Zoho's parser doesn't
+    // misread the parens as grouping operators. The returned accounts are then
+    // filtered in JS to the exact Se_obtuvo_por value.
     const accFields = "id,Se_obtuvo_por";
     const mkSrc = [...MARKETING_SOURCES];
 
-    // Separate channels: safe (no parens) vs special (need COQL)
-    const safeChannels = mkSrc.filter((s) => !s.includes("("));
-    const expoChannels = mkSrc.filter((s) => s.includes("("));
+    function buildAccCriteria(ch) {
+      const parenIdx = ch.indexOf(" (");
+      if (parenIdx !== -1) {
+        const prefix = ch.slice(0, parenIdx);
+        return encodeURIComponent(`(Se_obtuvo_por:starts_with:${prefix})`);
+      }
+      return encodeURIComponent(`(Se_obtuvo_por:equals:${ch})`);
+    }
 
-    const safeCriterias = safeChannels.map((s) => encodeURIComponent(`(Se_obtuvo_por:equals:${s})`));
+    const mkCriterias = mkSrc.map(buildAccCriteria);
 
-    // Build COQL for Expo channels using IN operator (parentheses are safe inside SQL single-quotes)
-    const expoValues = expoChannels.map((s) => `'${s.replace(/'/g, "\\'")}'`).join(", ");
-    const expoCoql = `SELECT id, Se_obtuvo_por FROM Accounts WHERE Se_obtuvo_por in (${expoValues})`;
-
-    const [activeDealsRaw, campDealsRaw, campaignRecords, expoAccounts, ...safeAccsBySrc] = await Promise.all([
+    const [activeDealsRaw, campDealsRaw, campaignRecords, ...accsBySrcRaw] = await Promise.all([
       fetchFiltered("Deals", dealFields, dealCriteria, token),
       fetchFiltered("Deals", campDealFields, campDealCriteria, token),
       zohoGetAll("Campaigns",
         "id,Campaign_Name,Type,Status,Start_Date,End_Date,Budgeted_Cost,Actual_Cost",
         token),
-      fetchCoql(expoCoql, token),
-      ...safeCriterias.map((c) => fetchFiltered("Accounts", accFields, c, token)),
+      ...mkCriterias.map((c) => fetchFiltered("Accounts", accFields, c, token)),
     ]);
 
-    // Reconstruct accsBySrc in original mkSrc order (for per-channel debug counts)
-    const accsBySrc = mkSrc.map((ch) => {
+    // For starts_with channels, filter to exact Se_obtuvo_por match in JS
+    const accsBySrc = mkSrc.map((ch, i) => {
       if (ch.includes("(")) {
-        return expoAccounts.filter((a) => a.Se_obtuvo_por === ch);
+        return accsBySrcRaw[i].filter((a) => a.Se_obtuvo_por === ch);
       }
-      return safeAccsBySrc[safeChannels.indexOf(ch)] || [];
+      return accsBySrcRaw[i];
     });
 
     const marketingAccounts = accsBySrc.flat();
