@@ -404,6 +404,12 @@ export default async function handler(req, res) {
     const sampleCampSrc = campDealsFiltered.find(d => d.Campaign_Source) || null;
     const sampleCampa   = campDealsFiltered.find(d => d.Campa_a) || null;
 
+    // Per-channel account count debug
+    const perChannelCounts = {};
+    for (let i = 0; i < mkSrc.length; i++) {
+      perChannelCounts[mkSrc[i]] = accsBySrc[i].length;
+    }
+
     res.status(200).json({
       generatedAt: new Date().toISOString(),
       summary: {
@@ -444,6 +450,8 @@ export default async function handler(req, res) {
         wonDealsWithCampaign:   wonDealsWithCamp,
         dealsWithCampaign:      dealsWithCamp,
         marketingAccountsFound: marketingAccounts.length,
+        marketingUniqueAccounts: marketingAccIds.size,
+        perChannelCounts,
       },
     });
 
