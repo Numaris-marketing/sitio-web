@@ -1975,16 +1975,31 @@
 
   // Event metadata: cost + research data
   // Only these campaigns are shown in the events section
+  // Maps Zoho campaign names → canonical display name (merges multi-year editions)
+  const MERGE_MAP = {
+    'ASOFOM - Evento':                          'ASOFOM',
+    'ASOFOM 2026 - Evento':                     'ASOFOM',
+    'AMESPRE - Evento':                         'AMESPRE',
+    'AMESPRE_2026':                             'AMESPRE',
+    'The Logistics World Summit and Expo 2025': 'The Logistics World — Expo',
+    'The Logistics World Summit and Expo 2026': 'The Logistics World — Expo',
+  };
+
   const ALLOWED_CAMPAIGNS = new Set([
     'Coctel Arrendadoras',
-    'The Logistics World Summit and Expo 2026',
     'CANAPAT - Expo Foro Movilidad',
     'Desayunos Numaris - 2026 (evento)',
     'Expo transporte ANPACT 2025',
-    'AMESPRE - Evento',
-    'ASOFOM - Evento',
-    'The Logistics World Summit and Expo 2025',
     'C12 - Hub',
+    'TOP FLOTILLAS 2026',
+    'AMAVE - 2026',
+    'FORO ANTP 2026',
+    'Crediexpo - 2026',
+    'CANACAR - 2026',
+    // Canonical merged names
+    'ASOFOM',
+    'AMESPRE',
+    'The Logistics World — Expo',
   ]);
 
   const CAMPAIGN_META = {
@@ -2002,11 +2017,11 @@
       sitio: null,
       color: '#f472b6',
     },
-    'AMESPRE - Evento': {
+    'AMESPRE': {
       costo: null,
       asistentes: null,
       organizador: 'AMESPRE',
-      descripcion: 'Evento de la Asociación Mexicana de Empresas de Seguridad Privada, que reúne a líderes del sector de seguridad corporativa y patrimonial.',
+      descripcion: 'Evento de la Asociación Mexicana de Empresas de Seguridad Privada. Reúne a líderes del sector de seguridad corporativa y patrimonial. Numaris participa en ediciones 2025 y 2026.',
       audiencia: 'Directivos de empresas de seguridad privada, protección ejecutiva y monitoreo de activos.',
       beneficios: [
         'Posicionamiento como proveedor de rastreo y videovigilancia para flotas de seguridad privada',
@@ -2029,16 +2044,16 @@
       sitio: null,
       color: '#34d399',
     },
-    'The Logistics World Summit and Expo 2025': {
-      costo: 284200,
+    'The Logistics World — Expo': {
+      costo: null,
       asistentes: 26583,
       organizador: 'The Logistics World® / Encumex',
-      descripcion: 'Edición 2025 del principal evento de logística, transporte y comercio internacional de México y Centroamérica. Celebrado en Centro Citibanamex CDMX.',
-      audiencia: 'C-level de logística, cadena de suministro y operaciones. Cámaras ConaLog, CAAAREM, AMTI y empresas como OXXO-FEMSA, Mercado Libre, Danone, Grupo Lala.',
+      descripcion: 'El evento de logística, transporte y comercio internacional más importante de México y Centroamérica. Celebrado en Centro Citibanamex CDMX. Numaris participa en ediciones 2025 y 2026.',
+      audiencia: 'C-level de logística, cadena de suministro y operaciones: OXXO-FEMSA, Mercado Libre, Danone, Grupo Lala. Cámaras ConaLog, CAAAREM, AMTI.',
       beneficios: [
-        'Visibilidad ante líderes de logística y supply chain, decisores directos de tecnología de flotillas',
+        'Visibilidad ante +26,000 líderes de logística y supply chain',
+        'Único evento que concentra toda la cadena: transportistas, operadores logísticos, retailers y proveedores tech',
         'Networking con cámaras industriales (AMTI, ConaLog, ANTP) para alianzas',
-        'Demostración de visibilidad operativa en tiempo real ante compradores activos',
       ],
       sitio: 'https://expo.thelogisticsworld.com/',
       color: '#60a5fa',
@@ -2073,11 +2088,11 @@
       sitio: 'https://expoforo.org.mx/',
       color: 'var(--orange)',
     },
-    'ASOFOM - Evento': {
-      costo: 350000,
+    'ASOFOM': {
+      costo: null,
       asistentes: 900,
       organizador: 'ASOFOM',
-      descripcion: 'Convención Nacional de ASOFOM (Asociación Mexicana de SOFOMes), la asociación de IFNBs más grande de Latinoamérica. Reúne a +900 líderes de SOFOMes, arrendadoras, factorajes, fintechs y fondos para debatir innovación, regulación y financiamiento.',
+      descripcion: 'Convención Nacional de ASOFOM (Asociación Mexicana de SOFOMes), la asociación de IFNBs más grande de Latinoamérica. Reúne a +900 líderes de SOFOMes, arrendadoras, factorajes, fintechs y fondos para debatir innovación, regulación y financiamiento. Numaris participa en ediciones 2025 y 2026.',
       audiencia: 'Directivos de las 247+ SOFOMes asociadas: arrendadoras vehiculares, leasing de flotillas, financiamiento automotriz y fintechs. También autoridades regulatorias (CNBV, Banxico) y fuentes de fondeo.',
       beneficios: [
         'Acceso a SOFOMes de arrendamiento vehicular como canal para bundling GPS + crédito',
@@ -2102,20 +2117,76 @@
       sitio: null,
       color: '#fb923c',
     },
-    'The Logistics World Summit and Expo 2026': {
-      costo: 487055,
-      asistentes: 26583,
-      organizador: 'The Logistics World® / Encumex',
-      descripcion: 'El evento de logística, transporte y comercio internacional más importante de México y Centroamérica. Celebrado en Centro Citibanamex CDMX con +500 expositores, 34,000 m² de exhibición y conferencias sobre IA, resiliencia logística y transformación digital.',
-      audiencia: 'C-level de logística, cadena de suministro y operaciones: OXXO-FEMSA, Mercado Libre, Danone, Grupo Lala, Liverpool. Cámaras ConaLog, CAAAREM, AMTI y universidades MIT e ITESM.',
+    'TOP FLOTILLAS 2026': {
+      costo: null,
+      asistentes: null,
+      organizador: 'Top Flotillas',
+      descripcion: 'Foro especializado en gestión de flotillas vehiculares, con foco en tecnología, eficiencia operativa y tendencias del sector.',
+      audiencia: 'Responsables de flotillas, directivos de operaciones y logística de empresas con flotas medianas y grandes.',
       beneficios: [
-        'Visibilidad ante +26,000 líderes de logística y supply chain, decisores directos de tecnología de flotillas',
-        'Único evento que concentra toda la cadena: transportistas, operadores logísticos, retailers y proveedores tech',
-        'Demostración de visibilidad operativa en tiempo real, alineada a los temas de IA del evento',
-        'Networking con cámaras industriales (AMTI, ConaLog, ANTP) para alianzas y distribución',
+        'Acceso directo a tomadores de decisión de flotillas que evalúan soluciones tecnológicas',
+        'Posicionamiento de marca en un foro especializado del sector',
+        'Generación de leads calificados con alta intención de compra',
       ],
-      sitio: 'https://expo.thelogisticsworld.com/',
-      color: 'var(--green)',
+      sitio: null,
+      color: '#fb923c',
+    },
+    'AMAVE - 2026': {
+      costo: null,
+      asistentes: null,
+      organizador: 'AMAVE',
+      descripcion: 'Evento de la Asociación Mexicana de Arrendadoras de Vehículos. Concentra a los principales actores de la industria del arrendamiento vehicular en México.',
+      audiencia: 'Directivos y ejecutivos de arrendadoras vehiculares, flotillas corporativas y empresas de renta de vehículos.',
+      beneficios: [
+        'Acceso al ecosistema completo de arrendamiento vehicular en México',
+        'Posicionamiento como partner tecnológico para gestión de flotillas en arrendamiento',
+        'Generación de alianzas con arrendadoras para bundling GPS + arrendamiento',
+      ],
+      sitio: null,
+      color: '#f472b6',
+    },
+    'FORO ANTP 2026': {
+      costo: null,
+      asistentes: null,
+      organizador: 'ANTP',
+      descripcion: 'Foro Nacional de Autotransporte organizado por la Asociación Nacional de Transportistas Privados. Reunión de líderes del autotransporte privado de carga.',
+      audiencia: 'Directivos de empresas de autotransporte privado de carga, operadores de flotillas y proveedores del sector.',
+      beneficios: [
+        'Visibilidad ante operadores de autotransporte privado con flotas de carga',
+        'Posicionamiento como solución de rastreo y telemática para transporte privado',
+        'Contacto con empresas que gestionan flotillas de distribución y logística propia',
+      ],
+      sitio: null,
+      color: '#818cf8',
+    },
+    'Crediexpo - 2026': {
+      costo: null,
+      asistentes: null,
+      organizador: 'Crediexpo',
+      descripcion: 'Exposición de crédito y financiamiento empresarial. Concentra a instituciones financieras, arrendadoras y empresas que buscan soluciones de crédito para sus activos.',
+      audiencia: 'Empresas y directivos que buscan financiamiento para adquisición de activos vehiculares, equipos y flotillas.',
+      beneficios: [
+        'Acceso a empresas en proceso de adquisición de flotillas con necesidad de rastreo',
+        'Posicionamiento junto a instituciones financieras como solución complementaria al financiamiento',
+        'Alianzas con arrendadoras y SOFOMes presentes en el evento',
+      ],
+      sitio: null,
+      color: '#34d399',
+    },
+    'CANACAR - 2026': {
+      costo: null,
+      asistentes: null,
+      organizador: 'CANACAR',
+      descripcion: 'Convención Nacional de CANACAR (Cámara Nacional del Autotransporte de Carga). El principal evento del autotransporte de carga en México, que reúne a transportistas, navieras y proveedores del sector.',
+      audiencia: 'Empresarios y directivos del autotransporte de carga: transportistas de alto tonelaje, operadores de flotillas de tractocamiones y operadores logísticos.',
+      beneficios: [
+        'Mayor concentración de operadores de autotransporte de carga del país',
+        'Acceso directo a tomadores de decisión de flotillas de transporte pesado',
+        'Posicionamiento como solución de rastreo y telemática para carga pesada y peligrosa',
+        'Alianzas con cámaras y asociaciones del sector para distribución y referidos',
+      ],
+      sitio: null,
+      color: 'var(--blue)',
     },
   };
 
@@ -2277,17 +2348,17 @@
     ]);
 
     let colorIdx = 0;
-    const entries = Array.from(allIds).map((id) => {
-      const deal   = byCampaign?.[id]     || {};
-      const detail = campaignDetails?.[id] || {};
-      const name   = deal.name || detail.name || id;
-      const meta   = CAMPAIGN_META[name] || null;
+    const rawEntries = Array.from(allIds).map((id) => {
+      const deal    = byCampaign?.[id]     || {};
+      const detail  = campaignDetails?.[id] || {};
+      const rawName = deal.name || detail.name || id;
+      const name    = MERGE_MAP[rawName] || rawName;
+      const meta    = CAMPAIGN_META[name] || null;
       // Cost: hardcoded meta > Zoho actual > Zoho budgeted
-      const cost   = meta?.costo || detail.actualCost || detail.budgetedCost || 0;
-      const color  = meta?.color || COLOR_PALETTE[colorIdx++ % COLOR_PALETTE.length];
+      const cost    = meta?.costo || detail.actualCost || detail.budgetedCost || 0;
+      const color   = meta?.color || COLOR_PALETTE[colorIdx++ % COLOR_PALETTE.length];
       return {
         id, name, color, meta, cost,
-        // deal data
         count:      deal.count      || 0,
         value:      deal.value      || 0,
         subs:       deal.subs       || 0,
@@ -2296,15 +2367,40 @@
         totalCount: deal.totalCount || 0,
         totalValue: deal.totalValue || 0,
         byIndustry: deal.byIndustry || {},
-        // Zoho campaign record
         type:       detail.type      || null,
         status:     detail.status    || null,
         startDate:  detail.startDate || null,
         endDate:    detail.endDate   || null,
       };
-    })
-    .filter(e => ALLOWED_CAMPAIGNS.has(e.name))
-    .sort((a, b) => (b.totalValue || 0) - (a.totalValue || 0));
+    });
+
+    // Merge entries that share the same canonical name (e.g. ASOFOM 2025 + 2026)
+    const mergedMap = new Map();
+    for (const e of rawEntries) {
+      if (!ALLOWED_CAMPAIGNS.has(e.name)) continue;
+      if (!mergedMap.has(e.name)) {
+        mergedMap.set(e.name, { ...e, byIndustry: { ...e.byIndustry } });
+      } else {
+        const ex = mergedMap.get(e.name);
+        ex.count      += e.count;
+        ex.value      += e.value;
+        ex.subs       += e.subs;
+        ex.wonCount   += e.wonCount;
+        ex.wonValue   += e.wonValue;
+        ex.totalCount += e.totalCount;
+        ex.totalValue += e.totalValue;
+        ex.cost       += e.cost;
+        for (const [ind, cnt] of Object.entries(e.byIndustry)) {
+          ex.byIndustry[ind] = (ex.byIndustry[ind] || 0) + cnt;
+        }
+        if (e.startDate && (!ex.startDate || e.startDate < ex.startDate)) {
+          ex.startDate = e.startDate;
+        }
+      }
+    }
+
+    const entries = Array.from(mergedMap.values())
+      .sort((a, b) => (b.totalValue || 0) - (a.totalValue || 0));
 
     const grandTotal    = entries.reduce((s, e) => s + (e.totalValue || 0), 0);
     const grandWon      = entries.reduce((s, e) => s + (e.wonValue   || 0), 0);
